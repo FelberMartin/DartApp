@@ -18,8 +18,8 @@ android {
         applicationId "com.development_felber.dartapp"
         minSdkVersion 24
         targetSdk 36
-        versionCode 9
-        versionName "2.0.5"
+        versionCode 11
+        versionName "2.0.6"
 
         testInstrumentationRunner "com.development_felber.dartapp.HiltTestRunner"
         vectorDrawables {
