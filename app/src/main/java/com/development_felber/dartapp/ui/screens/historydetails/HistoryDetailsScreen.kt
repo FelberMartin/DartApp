@@ -3,10 +3,12 @@
 package com.development_felber.dartapp.ui.screens.historydetails
 
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.livedata.observeAsState
@@ -67,32 +69,70 @@ fun HistoryDetailsScreen(
         content = { innerPadding ->
             if (leg == null) {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .padding(innerPadding)
+                        .fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
                 }
             } else {
-                LazyColumn(
-                    contentPadding = innerPadding,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                Grid(
+                    config = {
+                        val spacing = 12.dp
+                        val cellSize = (constraints.maxWidth.toDp() - spacing) / 2
+                        repeat(2) { column(cellSize) }
+                        repeat(6) { row(cellSize) }
+                        gap(spacing)
+                    },
                     modifier = Modifier
+                        .padding(innerPadding)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
-                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 16.dp)
                 ) {
-                    item { Spacer(modifier = Modifier.height(8.dp)) }
-
-                    item {
-                        ServeDistributionCard(leg = leg)
-                    }
-                    item {
-                        NumbersAndDataCard(leg = leg)
-                    }
-                    item {
-                        ServeProgressCard(leg = leg)
-                    }
-
-                    item { Spacer(modifier = Modifier.height(16.dp)) }
+                    ServeDistributionCard(
+                        leg = leg,
+                        modifier = Modifier.gridItem(row = 1, column = 1, columnSpan = 2)
+                    )
+                    KpiCard(
+                        title = "Average",
+                        value = String.format("%.1f", leg.average),
+                        modifier = Modifier.gridItem(row = 2, column = 1)
+                    )
+                    KpiCard(
+                        title = "First 9 Average",
+                        value = String.format("%.1f", leg.nineDartsAverage()),
+                        modifier = Modifier.gridItem(row = 2, column = 2)
+                    )
+                    KpiCard(
+                        title = "Darts",
+                        value = leg.dartCount.toString(),
+                        modifier = Modifier.gridItem(row = 3, column = 1)
+                    )
+                    val doubleRate = if (leg.doubleAttempts > 0) {
+                        String.format("%.0f%%", 100.0 / leg.doubleAttempts.toDouble())
+                    } else "-"
+                    KpiCard(
+                        title = "Checkout",
+                        value = Converters.toListOfInts(leg.servesList).lastOrNull()?.toString() ?: "-",
+                        supportingText = "Double rate: $doubleRate",
+                        modifier = Modifier.gridItem(row = 3, column = 2)
+                    )
+                    ServeProgressCard(
+                        leg = leg,
+                        modifier = Modifier.gridItem(row = 4, column = 1, columnSpan = 2, rowSpan = 2)
+                    )
+                    LegDateCard(
+                        date = Converters.toLocalDateTime(leg.endTime),
+                        modifier = Modifier.gridItem(row = 6, column = 1)
+                    )
+                    KpiCard(
+                        title = "Duration",
+                        value = Converters.toDuration(leg.durationSeconds).toPrettyString(),
+                        modifier = Modifier.gridItem(row = 6, column = 2)
+                    )
                 }
             }
         }
@@ -100,12 +140,16 @@ fun HistoryDetailsScreen(
 }
 
 @Composable
-private fun ServeDistributionCard(leg: FinishedLeg) {
-    DetailElementCard(title = "Serve Distribution") {
+private fun ServeDistributionCard(leg: FinishedLeg, modifier: Modifier = Modifier) {
+    DetailElementCard(
+        title = "Serve Distribution",
+        modifier = modifier.fillMaxSize()
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp),
+                .weight(1f)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
             ServeDistributionChart(leg = leg)
@@ -118,6 +162,7 @@ fun ServeDistributionChart(leg: FinishedLeg) {
     val dataSet = ServeDistributionStatistic.buildDataSet(listOf(leg), GamesLegFilter.all)
     val materialThemeBasedColorManager = ColorManager.materialThemeBasedColorManager()
     AndroidView(
+        modifier = Modifier.fillMaxSize(),
         factory = { context ->
             val chart = PieChart(context).apply {
                 colorManager = materialThemeBasedColorManager
@@ -126,30 +171,33 @@ fun ServeDistributionChart(leg: FinishedLeg) {
             val legend = Legend(context).apply {
                 linkedChart = chart
             }
-            LinearLayout(context).apply {
+            object : LinearLayout(context) {
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    val chartSize = minOf(
+                        View.MeasureSpec.getSize(heightMeasureSpec),
+                        View.MeasureSpec.getSize(widthMeasureSpec) * 2 / 3
+                    )
+                    // Keep the pie square so its view doesn't add empty horizontal space.
+                    chart.layoutParams.width = chartSize
+                    chart.layoutParams.height = chartSize
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
+            }.apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(chart)
-                addView(legend)
-                gravity = Gravity.CENTER_VERTICAL
-
+                addView(chart, LinearLayout.LayoutParams(0, 0))
+                addView(
+                    legend,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                )
+                gravity = Gravity.CENTER
             }
         },
         update = { layout ->
             val chart = layout.children.first { view -> view is PieChart } as PieChart
-            chart.apply {
-                data = dataSet
-                val params = layoutParams as ViewGroup.MarginLayoutParams
-                params.width = 500
-                params.rightMargin = 30
-                layoutParams = params
-            }
-            val legend = layout.children.first { view -> view is Legend } as Legend
-            legend.apply {
-                val params = layoutParams as ViewGroup.MarginLayoutParams
-                params.width = 200
-                params.topMargin = 10
-                layoutParams = params
-            }
+            chart.data = dataSet
         }
     )
 }
@@ -157,17 +205,19 @@ fun ServeDistributionChart(leg: FinishedLeg) {
 @Composable
 private fun DetailElementCard(
     title: String,
-    content: @Composable () -> Unit
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    MyCard() {
+    MyCard(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxSize()
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(vertical = 4.dp)
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
             )
 
             content()
@@ -176,41 +226,68 @@ private fun DetailElementCard(
 }
 
 @Composable
-private fun NumbersAndDataCard(leg: FinishedLeg) {
-    DetailElementCard(title = "Numbers & Data") {
-        Row(
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .padding(top = 16.dp, bottom = 12.dp)
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                val date = Converters.toLocalDateTime(leg.endTime)
-                WeekdayLabel(date = date)
-                DateAndTimeLabels(date = date)
-            }
+private fun LegDateCard(date: LocalDateTime, modifier: Modifier = Modifier) {
+    SquareKpiCard(modifier = modifier) {
+        Text(
+            text = "Date",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        WeekdayLabel(date = date)
+        DateAndTimeLabels(date = date)
+    }
+}
 
-            Spacer(Modifier.width(32.dp))
-            
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val doubleRateString = if (leg.doubleAttempts > 0) {
-                    String.format("%.0f%%", 100.0 / leg.doubleAttempts.toDouble())
-                } else "-"
-                val legInfos = listOf(
-                    Pair("Darts", leg.dartCount.toString()),
-                    Pair("Average", String.format("%.1f", leg.average)),
-                    Pair("Avg (9 Darts)", String.format("%.1f", leg.nineDartsAverage())),
-                    Pair("Double Rate", doubleRateString),
-                    Pair("Checkout", Converters.toListOfInts(leg.servesList).last().toString()),
-                    Pair("Duration", Converters.toDuration(leg.durationSeconds).toPrettyString())
-                )
-                for (legInfo in legInfos) {
-                    LegInfoTableRow(legInfo)
-                }
-            }
+@Composable
+private fun SquareKpiCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    MyCard(modifier = modifier.fillMaxSize()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun KpiCard(
+    title: String,
+    value: String,
+    supportingText: String? = null,
+    modifier: Modifier = Modifier
+) {
+    SquareKpiCard(modifier = modifier) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (supportingText != null) {
+            Text(
+                text = supportingText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -225,7 +302,9 @@ fun WeekdayLabel(
         text = weekdayFormatter.format(date),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
@@ -241,39 +320,26 @@ private fun DateAndTimeLabels(
     ) {
         Text(
             text = dateFormatter.format(date),
-            style = MaterialTheme.typography.labelMedium
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
 
         Text(
             text = timeFormatter.format(date),
-            style = MaterialTheme.typography.labelMedium
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
 
 @Composable
-private fun LegInfoTableRow(legInfo: Pair<String, String>) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(
-            text = legInfo.first,
-            color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.weight(1f)
-        )
-
-        Text(
-            text = legInfo.second,
-            color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Right,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun ServeProgressCard(leg: FinishedLeg) {
-    DetailElementCard(title = "Serve Progress") {
+private fun ServeProgressCard(leg: FinishedLeg, modifier: Modifier = Modifier) {
+    DetailElementCard(
+        title = "Serve Progress",
+        modifier = modifier.fillMaxSize()
+    ) {
         val dataSet: DataSet = DataSet(Converters.toListOfInts(leg.servesList).mapIndexed { index, serve ->
             DataPoint(index + 1, serve)
         })
@@ -282,9 +348,9 @@ private fun ServeProgressCard(leg: FinishedLeg) {
 
         AndroidView(
             modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .padding(vertical = 6.dp)
-                .height(340.dp),
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             factory = { context ->
                 LineChart(context).apply {
                     yStartAtZero = true
@@ -302,7 +368,8 @@ private fun ServeProgressCard(leg: FinishedLeg) {
 }
 
 
-@Preview
+@Preview(name = "Phone", widthDp = 360, heightDp = 800)
+@Preview(name = "Wide", widthDp = 840, heightDp = 900)
 @Composable
 fun PreviewHistoryDetailsScreen() {
     DartAppTheme() {
