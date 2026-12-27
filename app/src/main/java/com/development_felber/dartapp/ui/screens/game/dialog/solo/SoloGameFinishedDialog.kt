@@ -242,13 +242,15 @@ private fun RowScope.SmallStatsCard(
         Text(
             text = valueString,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
         )
 
         Text(
             text = description,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.secondary
+            color = MaterialTheme.colorScheme.secondary,
+            textAlign = TextAlign.Center,
         )
     }
 }
