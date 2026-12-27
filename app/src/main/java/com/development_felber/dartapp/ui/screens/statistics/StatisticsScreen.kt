@@ -9,6 +9,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
@@ -29,6 +30,7 @@ import androidx.core.view.children
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.development_felber.dartapp.data.persistent.database.finished_leg.FakeFinishedLegDao
 import com.development_felber.dartapp.ui.navigation.NavigationManager
+import com.development_felber.dartapp.ui.shared.AutoShrinkingText
 import com.development_felber.dartapp.ui.shared.BackTopAppBar
 import com.development_felber.dartapp.ui.shared.MyCard
 import com.development_felber.dartapp.ui.theme.DartAppTheme
@@ -466,15 +468,14 @@ private fun OtherStatistics(
         Spacer(Modifier.height(24.dp))
 
         Row(
-            horizontalArrangement = Arrangement.SpaceEvenly
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceAround
         ) {
             BigIconButton(
                 title = "History",
                 icon = Icons.Default.History,
                 onClick = viewModel::navigateToHistory
             )
-
-            Spacer(Modifier.width(50.dp))
 
             BigIconButton(
                 title = "Table",
@@ -507,15 +508,10 @@ private fun BigIconButton(
                 modifier = Modifier.size(48.dp)
             )
 
-            Text(
-                text = title,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelLarge
-            )
+            AutoShrinkingText(text = title)
         }
     }
 }
-
 
 @Preview(widthDp = 380, heightDp = 1000)
 @Composable
