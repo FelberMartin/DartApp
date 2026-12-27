@@ -328,7 +328,7 @@ private fun NumPadInfoAndActionsRow(
         AnimatedContent(
             targetState = indexedNumberHolder,
             transitionSpec = {
-                (fadeIn() with
+                (fadeIn() togetherWith
                         slideOutVertically() + fadeOut())
                     .using(
                         SizeTransform(clip = false)
@@ -396,7 +396,9 @@ private fun DialogsOverlay(
         GameDialogManager.DialogType.GameFinished -> {
             when (gameViewModel.gameState.setup) {
                 is GameSetup.Solo -> SoloGameFinishedDialog(
-                    viewModel = gameViewModel.createLegFinishedDialogViewModel(),
+                    viewModel = remember(gameViewModel) {
+                        gameViewModel.createLegFinishedDialogViewModel()
+                    },
                     onPlayAgainClicked = gameViewModel::onPlayAgainClicked,
                     onMenuClicked = {
                         gameViewModel.dismissGameFinishedDialog()

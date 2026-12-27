@@ -2,7 +2,7 @@
 
 buildscript {
     ext {
-        compose_version = '1.6.7'
+        compose_version = '1.13.1'
         kotlin_version = '2.2.10'
         room_version = '2.7.2'
         hilt_version = '2.57.2'

@@ -35,14 +35,14 @@ fun SoloGameFinishedDialog(
     val showStats by viewModel.showStats.collectAsState()
     val leg by viewModel.leg.collectAsState()
     val last10GamesAverage by viewModel.last10GamesAverage.collectAsState()
-    SoloGameFinishedDialogContent(showStats, leg ?: TestLegData.createRandomLeg(), last10GamesAverage,
+    SoloGameFinishedDialogContent(showStats, leg, last10GamesAverage,
         viewModel::onMoreDetailsClicked, onMenuClicked, onPlayAgainClicked)
 }
 
 @Composable
 private fun SoloGameFinishedDialogContent(
     showStats: Boolean,
-    leg: FinishedLeg,
+    leg: FinishedLeg?,
     last10GamesAverage: Double,
     onMoreDetailsClicked: () -> Unit,
     onMenuClicked: () -> Unit,
@@ -50,15 +50,17 @@ private fun SoloGameFinishedDialogContent(
 ) {
     GameFinishedDialog(
         title = "Leg finished!",
-        showStatisticsContent = showStats,
+        showStatisticsContent = showStats && leg != null,
         onMoreDetailsClicked = onMoreDetailsClicked,
         onMenuClicked = onMenuClicked,
         onPlayAgainClicked = onPlayAgainClicked
     ) {
-        SoloStatsContent(
-            leg = leg,
-            last10GamesAverage = last10GamesAverage
-        )
+        if (leg != null) {
+            SoloStatsContent(
+                leg = leg,
+                last10GamesAverage = last10GamesAverage
+            )
+        }
     }
 }
 

@@ -153,7 +153,7 @@ private fun LazyItemScope.CategoryTitle(category: CategorizedSortTypeBase.Catego
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier
             .padding(top = 8.dp)
-            .animateItemPlacement()
+            .animateItem(fadeInSpec = null, fadeOutSpec = null)
     )
 }
 
@@ -165,7 +165,7 @@ private fun LazyItemScope.HistoryItem(
 ) {
     MyCard(
         onClick = { onSeeMorePressed(leg) },
-        modifier = Modifier.animateItemPlacement()
+        modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

@@ -1,6 +1,5 @@
 package com.development_felber.dartapp
 
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.*
@@ -8,9 +7,8 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
 @ExperimentalCoroutinesApi
-class MainCoroutineScopeRule(val dispatcher: TestCoroutineDispatcher = TestCoroutineDispatcher()) :
-    TestWatcher(),
-    TestCoroutineScope by TestCoroutineScope(dispatcher) {
+class MainCoroutineScopeRule(val dispatcher: TestDispatcher = UnconfinedTestDispatcher()) :
+    TestWatcher() {
     override fun starting(description: Description?) {
         super.starting(description)
         // If your codebase allows the injection of other dispatchers like
@@ -18,13 +16,12 @@ class MainCoroutineScopeRule(val dispatcher: TestCoroutineDispatcher = TestCorou
         // and renaming this class to `CoroutineScopeRule`
         //
         // All injected dispatchers in a test should point to a single instance of
-        // TestCoroutineDispatcher.
+        // TestDispatcher.
         Dispatchers.setMain(dispatcher)
     }
 
     override fun finished(description: Description?) {
         super.finished(description)
-        cleanupTestCoroutines()
         Dispatchers.resetMain()
     }
 }

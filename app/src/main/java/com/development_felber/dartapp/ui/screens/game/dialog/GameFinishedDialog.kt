@@ -2,7 +2,12 @@
 
 package com.development_felber.dartapp.ui.screens.game.dialog
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.StackedLineChart
@@ -37,8 +42,17 @@ fun GameFinishedDialog(
             Text(title)
         },
         text = {
-            Box(Modifier.animateContentSize()) {
-                if (showStatisticsContent) {
+            AnimatedContent(
+                targetState = showStatisticsContent,
+                contentAlignment = Alignment.TopCenter,
+                transitionSpec = {
+                    // Expand first, then reveal the fully measured statistics card.
+                    (fadeIn(tween(150, delayMillis = 300)) togetherWith fadeOut(tween(150)))
+                        .using(SizeTransform(clip = true) { _, _ -> tween(300) })
+                },
+                label = "Finished game statistics"
+            ) { showStatistics ->
+                if (showStatistics) {
                     StatisticsSection(
                         onMoreDetailsClicked = onMoreDetailsClicked,
                         moreDetailsEnabled = moreDetailsEnabled,
